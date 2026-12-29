@@ -128,6 +128,27 @@ For available LLVM/Clang versions, check the runner documentation, e.g.
 [windows-2022](https://github.com/actions/runner-images/blob/main/images/windows/Windows2022-Readme.md).
 The specific runner image version and included software versions are logged at the top of each job in every workflow run.
 
+### Optional: Authenticode signature with Certum
+
+Tagged builds can sign the DLL with a Certum SimplySign certificate before the attestation, so the attestation covers the signed DLL.
+
+1. In your repository, create an environment, for example `release-signing`. Add yourself as a required reviewer and allow only release tags.
+2. Add the secrets `CERTUM_EMAIL` and `CERTUM_OTP` (the TOTP seed of the SimplySign account) to the environment.
+3. Pass the environment, the thumbprint of the certificate and the two secrets to the workflow:
+
+```yaml
+    with:
+      # ...
+      certum-environment: release-signing
+      certum-cert-sha1: <thumbprint>
+    secrets:
+      CERTUM_EMAIL: ${{ secrets.CERTUM_EMAIL }}
+      CERTUM_OTP: ${{ secrets.CERTUM_OTP }}
+```
+
+A separate job signs the files matching `attestation-subject-path`, using [certum-sign](https://github.com/caspervg/certum-sign). The build script never has access to the secrets.
+Files in `release-assets` are not signed. The signature changes the hash of the DLL, so do not put that hash in other files of the ZIP, such as an SBOM.
+
 ## Inputs
 
 | Input | Default | Description |
@@ -146,6 +167,8 @@ The specific runner image version and included software versions are logged at t
 | `skip-sign` | `false` | When `true`, skips the sign job, e.g. on pre-releases. Set this for all tags without release. For example:<br>`${{ contains(github.ref_name, '-') }}` |
 | `skip-deploy` | `false` | When `true`, skips the deploy job; for example, if you want to handle deployment yourself. |
 | `prerelease` | `false` | When `true`, the release created on deployment is a *prerelease*. For example:<br>`${{ contains(github.ref_name, '-') }}` |
+| `certum-environment` | Empty | Name of the GitHub environment that holds the Certum secrets. An empty value skips the Authenticode signature. |
+| `certum-cert-sha1` | Empty | SHA-1 thumbprint of the Certum certificate. Required with `certum-environment`. |
 
 Inputs marked with — are required.
 
@@ -158,7 +181,7 @@ These are reusable-workflow outputs, available to the calling workflow through `
 | `artifact-id` | ID of the uploaded Actions artifact after the signing job. |
 | `artifact-sha256` | SHA-256 digest of the final ZIP artifact. |
 | `attestation-url` | URL of the artifact's provenance attestation. |
-| `unsigned-artifact-id` | ID of the Actions artifact uploaded during the build job. |
+| `unsigned-artifact-id` | ID of the Actions artifact uploaded during the build job. With `certum-environment`, the signed artifact replaces it on tagged builds. |
 | `release-assets-artifact-id` | ID of the Actions artifact that carries the files of `release-assets`. Empty when `release-assets` is empty. |
 
 Signing and deployment run only for tagged builds. Consequently, these outputs are empty when the caller runs on a branch or another non-tag ref.
