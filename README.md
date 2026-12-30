@@ -147,6 +147,7 @@ Tagged builds can sign the DLL with a Certum SimplySign certificate before the a
 ```
 
 A separate job signs the files matching `attestation-subject-path`, using [certum-sign](https://github.com/caspervg/certum-sign). The build script never has access to the secrets.
+An installer that contains the DLL must be built again after the signature. Do that in `certum-post-sign-script`, which runs with the Certum login active, and list the installer in `certum-post-sign-files`.
 Files in `release-assets` are not signed. The signature changes the hash of the DLL, so do not put that hash in other files of the ZIP, such as an SBOM.
 
 ## Inputs
@@ -169,6 +170,8 @@ Files in `release-assets` are not signed. The signature changes the hash of the 
 | `prerelease` | `false` | When `true`, the release created on deployment is a *prerelease*. For example:<br>`${{ contains(github.ref_name, '-') }}` |
 | `certum-environment` | Empty | Name of the GitHub environment that holds the Certum secrets. An empty value skips the Authenticode signature. |
 | `certum-cert-sha1` | Empty | SHA-1 thumbprint of the Certum certificate. Required with `certum-environment`. |
+| `certum-post-sign-script` | Empty | PowerShell script that the signing job runs after it signs the files, with `ssign` logged in. |
+| `certum-post-sign-files` | Empty | Files that the script signs. Their signatures are checked. |
 
 Inputs marked with — are required.
 

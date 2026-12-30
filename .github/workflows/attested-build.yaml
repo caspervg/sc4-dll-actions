@@ -96,6 +96,18 @@ on:
         required: false
         type: string
         default: ""
+      certum-post-sign-script:
+        description:
+          Optional PowerShell script that the signing job runs after it signs the files, with `ssign` on PATH and
+          logged in. Use it to build an installer from the signed files. It runs in the extracted `build-output`.
+        required: false
+        type: string
+        default: ""
+      certum-post-sign-files:
+        description: Files that `certum-post-sign-script` signs, one path or wildcard per line. Their signatures are checked.
+        required: false
+        type: string
+        default: ""
 
     secrets:
       CERTUM_EMAIL:
@@ -422,6 +434,8 @@ jobs:
         uses: caspervg/certum-sign@f5416a5a2a722dc7418f5500a5a16d4253d31067  # v1.0.0
         with:
           files: ${{ inputs.attestation-subject-path }}
+          run: ${{ inputs.certum-post-sign-script }}
+          verify: ${{ inputs.certum-post-sign-files }}
           description: ${{ github.event.repository.name }}
           certum-email: ${{ secrets.CERTUM_EMAIL }}
           certum-otp: ${{ secrets.CERTUM_OTP }}
